@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WayAble — Crowdsourced Accessibility Mapping</title>
+<meta name="description" content="Map, score, and verify real-world accessibility — powered by AI vision scans and community-entered data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a href="#home" class="brand">
+      <span class="brand-mark"><span class="brand-pulse"></span></span>
+      <span class="brand-word">Way<em>Able</em></span>
+    </a>
+    <nav class="nav-links" id="navLinks">
+      <a href="#explore">Explore</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#about">About</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="btn btn-primary btn-sm" data-action="open-add-place">+ Add a Place</button>
+      <button class="nav-burger" id="navBurger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+  <div class="nav-mobile" id="navMobile">
+    <a href="#explore">Explore</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#dashboard">Dashboard</a>
+    <a href="#about">About</a>
+    <button class="btn btn-primary" data-action="open-add-place">+ Add a Place</button>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero" id="home">
+    <div class="hero-inner">
+      <div class="hero-copy" data-reveal>
+        <span class="eyebrow">Community-built accessibility data</span>
+        <h1>See a place's accessibility <em>before</em> you go.</h1>
+        <p class="hero-sub">WayAble scores ramps, elevators, signage, seating and more for wheelchair, vision, hearing, neurodivergent and elderly needs — built from AI photo scans and details people enter by hand, never from guesses.</p>
+        <div class="hero-actions">
+          <a href="#explore" class="btn btn-primary btn-lg">Explore the map</a>
+          <button class="btn btn-ghost btn-lg" data-action="open-add-place">Add a place</button>
+        </div>
+        <div class="hero-stats" id="heroStats">
+          <div class="hero-stat-loading">Loading live community data…</div>
+        </div>
+      </div>
+      <div class="hero-visual" data-reveal>
+        <div class="scan-frame">
+          <div class="scan-sweep"></div>
+          <div class="scan-pin">📍</div>
+          <span class="scan-badge b1">♿ Ramp</span>
+          <span class="scan-badge b2">🛗 Elevator</span>
+          <span class="scan-badge b3">🚻 Washroom</span>
+          <span class="scan-badge b4">💡 Lighting</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="explore" id="explore">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow">Live &amp; crowdsourced</span>
+      <h2>Search, map, and contribute accessibility data</h2>
+      <p>Every place below came from an AI photo scan or a person typing in what they know. Nothing is seeded or invented.</p>
+    </div>
+
+    <div class="locate-bar" data-reveal>
+      <div class="locate-input-wrap">
+        <input type="text" id="locateInput" placeholder="Type a city, address, or landmark…" autocomplete="off">
+        <div class="locate-results" id="locateResults"></div>
+      </div>
+      <button class="btn btn-outline btn-sm" id="useLocationBtn" type="button">📍 Use my location</button>
+      <button class="btn btn-primary btn-sm" id="locateGoBtn" type="button">Locate</button>
+      <div class="locate-status" id="locateStatus" hidden>
+        <span id="locateStatusText"></span>
+        <button id="locateClearBtn" aria-label="Clear location">✕</button>
+      </div>
+    </div>
+
+    <div class="discover-row" data-reveal>
+      <button class="btn btn-outline btn-sm" id="discoverAreaBtn" type="button">🔎 AI-discover places here</button>
+      <span class="discover-hint">Finds real nearby places and has the AI scan each one by itself — no typing them in one at a time. Every result stays editable/verifiable afterward, same as any other place.</span>
+    </div>
+
+    <div class="profile-row" data-reveal>
+      <span class="profile-row-label">Your accessibility lens:</span>
+      <div class="profile-chips" id="profileChips"></div>
+      <button class="btn btn-text btn-sm" id="editProfileBtn" type="button">Edit profile</button>
+    </div>
+
+    <div class="explore-grid">
+      <div class="explore-main">
+
+        <div class="search-row" data-reveal>
+          <input type="text" id="searchInput" placeholder="Search places by name or address…">
+          <button class="btn btn-primary" id="addPlaceBtn" type="button">+ Add a Place</button>
+        </div>
+
+        <div class="stats-strip" id="statsStrip"></div>
+
+        <div class="add-panel" id="addPlacePanel" hidden>
+          <div class="add-panel-head">
+            <h3>Add a place</h3>
+            <button class="panel-close" id="apCloseBtn" aria-label="Close">✕</button>
+          </div>
+
+          <div class="field-row">
+            <label>Place name
+              <input type="text" id="apName" placeholder="e.g. Blue Bottle Coffee, City Library…">
+            </label>
+            <label>Address
+              <input type="text" id="apAddress" placeholder="Street, area, city…">
+            </label>
+          </div>
+
+          <div class="ap-location">
+            <p class="ap-location-hint">📍 Click the map on the right to drop a pin at this place's exact location — or search below.</p>
+            <div class="locate-input-wrap">
+              <input type="text" id="apLocateInput" placeholder="Search a different address…" autocomplete="off">
+              <div class="locate-results" id="apLocateResults"></div>
+            </div>
+            <div class="ap-coords" id="apCoordsReadout">No location set yet</div>
+          </div>
+
+          <div class="mode-tabs">
+            <button class="mode-tab active" id="tabScan" type="button">📷 AI Photo Scan</button>
+            <button class="mode-tab" id="tabMaps" type="button">🌐 AI Maps Scan</button>
+            <button class="mode-tab" id="tabManual" type="button">✍️ Manual Entry</button>
+          </div>
+
+          <div class="mode-fields" id="scanModeFields">
+            <p class="mode-hint">Upload up to 5 photos of the entrance, interior, washroom, or signage. Gemini vision will detect features and its own confidence in each — anything it can't judge is marked "unable to determine," never guessed.</p>
+            <input type="file" id="apPhotos" accept="image/*" multiple>
+            <div class="photo-preview" id="apPhotoPreview"></div>
+          </div>
+
+          <div class="mode-fields" id="mapsModeFields" hidden>
+            <p class="mode-hint">The AI looks at public Google Street View imagery around the pinned location by itself — no photos to upload. Needs a Google Maps key on the server; if it's not set up, you'll get a clear message and can switch modes. Either way, this is only ever one input — anyone can still verify or correct it below, judgment here is never a solo AI call.</p>
+          </div>
+
+          <div class="mode-fields" id="manualModeFields" hidden>
+            <p class="mode-hint">Know this place already? Fill in what you've seen yourself — this becomes real, full-confidence community data, no AI involved.</p>
+            <div class="feature-grid" id="apFeatureGrid"></div>
+          </div>
+
+          <div class="ap-status" id="apStatus"></div>
+          <div class="ap-actions">
+            <button class="btn btn-outline" id="apCancelBtn" type="button">Cancel</button>
+            <button class="btn btn-primary" id="apSubmitBtn" type="button">Submit place</button>
+          </div>
+        </div>
+
+        <div class="places-grid" id="placesGrid"></div>
+        <div class="empty-state" id="placesEmpty" hidden>
+          <span class="empty-icon">🗺️</span>
+          <h3>No places mapped yet</h3>
+          <p>Be the first to add one — scan it with a photo or enter what you know by hand.</p>
+          <button class="btn btn-primary" data-action="open-add-place">+ Add the first place</button>
+        </div>
+
+        <div class="detail-panel" id="detailPanel" hidden></div>
+
+      </div>
+
+      <aside class="explore-side">
+        <div class="side-card map-card">
+          <div class="side-card-head">
+            <h4>Map</h4>
+            <div class="side-card-head-actions">
+              <button class="btn btn-text btn-sm" id="clearRouteBtn" type="button" hidden>Clear route</button>
+              <button class="btn btn-text btn-sm" id="expandMapBtn" type="button">⛶ Expand</button>
+            </div>
+          </div>
+          <div class="map-filters" id="mapFilters"></div>
+          <div class="distance-row" id="distanceRow" hidden>
+            <label for="distanceSlider">Within <span id="distanceValue">20</span> km</label>
+            <input type="range" id="distanceSlider" min="1" max="20" value="20">
+          </div>
+          <div id="map"></div>
+          <p class="map-note">Tiles © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors</p>
+        </div>
+
+        <div class="side-card route-card">
+          <h4>Walking route</h4>
+          <p class="side-card-sub">Pick two mapped places to get a live walking distance &amp; time from OSRM.</p>
+          <div class="route-pick">
+            <select id="routeFromSelect"><option value="">From…</option></select>
+            <select id="routeToSelect"><option value="">To…</option></select>
+          </div>
+          <button class="btn btn-primary btn-sm btn-block" id="routeGoBtn" type="button">Find route</button>
+          <div class="route-result" id="routeResult"></div>
+        </div>
+
+        <div class="side-card api-card">
+          <h4>Try the public API</h4>
+          <p class="side-card-sub"><code>GET /api/v1/locations/:id/score</code></p>
+          <div class="route-pick">
+            <select id="apiTrySelect"><option value="">Choose a place…</option></select>
+            <button class="btn btn-outline btn-sm" id="apiTryBtn" type="button">Run</button>
+          </div>
+          <pre class="api-response" id="apiResponse">// response will appear here</pre>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <section class="how" id="how-it-works">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow">How it works</span>
+      <h2>Three honest steps, no black box</h2>
+    </div>
+    <div class="how-steps" data-reveal>
+      <div class="how-step">
+        <span class="how-num">01</span>
+        <h3>📷 Scan or enter a place</h3>
+        <p>Upload photos for an AI vision scan, or type in features you already know — either way, it's real data with a clear source.</p>
+      </div>
+      <div class="how-step">
+        <span class="how-num">02</span>
+        <h3>📊 Get a transparent score</h3>
+        <p>Five accessibility scores — wheelchair, vision, hearing, neurodivergent, elderly — each feature shown with its confidence, never a guess dressed up as fact.</p>
+      </div>
+      <div class="how-step">
+        <span class="how-num">03</span>
+        <h3>🤝 Community keeps it current</h3>
+        <p>Anyone can verify a place, report a new barrier, or correct a detail by hand — data improves the more people use it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="dashboard" id="dashboard">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow">Real numbers, live</span>
+      <h2>Community accessibility dashboard</h2>
+      <p>Everything below is computed from the current dataset — it starts at zero and grows with every place the community adds.</p>
+    </div>
+    <div class="dash-grid" data-reveal>
+      <div class="dash-card dash-categories">
+        <h4>Average score by category</h4>
+        <div id="dashCategoryBars"></div>
+      </div>
+      <div class="dash-card dash-heatmap">
+        <h4>Places by score</h4>
+        <div id="dashHeatmap"></div>
+      </div>
+      <div class="dash-card dash-issues">
+        <h4>Most-reported issues</h4>
+        <div id="dashIssues"></div>
+      </div>
+      <div class="dash-card dash-activity">
+        <h4>Recent community activity</h4>
+        <div id="dashRecent"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="about" id="about">
+    <div class="section-head" data-reveal>
+      <span class="eyebrow">About</span>
+      <h2>Where the data actually comes from</h2>
+    </div>
+    <div class="about-grid" data-reveal>
+      <div class="about-card">
+        <span class="about-icon">🤖</span>
+        <h3>AI vision scans</h3>
+        <p>Upload photos and Gemini vision detects 14 accessibility features plus lighting, each with its own confidence. Below-threshold detections are shown as "unable to determine," never a fabricated yes/no.</p>
+      </div>
+      <div class="about-card">
+        <span class="about-icon">✍️</span>
+        <h3>Manual community entry</h3>
+        <p>No photos on hand? Anyone can add a place by directly checking off what they've seen in person — recorded at full confidence, same as a verified report.</p>
+      </div>
+      <div class="about-card">
+        <span class="about-icon">🤝</span>
+        <h3>Crowd verification</h3>
+        <p>Visitors confirm places, report new barriers, and correct details that change over time — like an elevator going back into service — keeping every entry current.</p>
+      </div>
+    </div>
+    <div class="faq" id="faqList" data-reveal></div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <a href="#home" class="brand">
+      <span class="brand-mark"><span class="brand-pulse"></span></span>
+      <span class="brand-word">Way<em>Able</em></span>
+    </a>
+    <p>Crowdsourced accessibility mapping — AI-assisted, community-verified.</p>
+    <nav class="footer-links">
+      <a href="#explore">Explore</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#about">About</a>
+    </nav>
+    <p class="footer-copy">Built as a hackathon MVP. Data shown is real and community-contributed.</p>
+  </div>
+</footer>
+
+<button class="back-to-top" id="backToTop" aria-label="Back to top">↑</button>
+<div class="toast-stack" id="toastStack"></div>
+<div class="map-expand-backdrop" id="mapExpandBackdrop"></div>
+
+<div class="modal-overlay" id="profileModal" hidden>
+  <div class="modal">
+    <h3>What should we prioritize for you?</h3>
+    <p>Pick any accessibility needs that matter to you — every score and map filter will personalize around them. You can change this anytime.</p>
+    <div class="feature-grid" id="modalProfileChips"></div>
+    <div class="ap-actions">
+      <button class="btn btn-outline" id="profileSkipBtn" type="button">Skip for now</button>
+      <button class="btn btn-primary" id="profileSaveBtn" type="button">Save preferences</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
